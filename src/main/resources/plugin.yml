@@ -1,0 +1,30 @@
+name: EuroBank
+version: 1.0.0
+main: de.tillbot1234.eurobank.EuroBank
+api-version: '26.3'
+author: Tillbot1234
+description: Virtuelles Banksystem mit Euro-Waehrung und Item-Handel.
+commands:
+  bank:
+    description: Oeffnet dein EuroBank-Konto-Menue.
+    usage: /bank [create <name>]
+  deposit:
+    description: Zahlt Bargeld auf ein Bankkonto ein.
+    usage: /deposit <kontoname> <betrag>
+  withdraw:
+    description: Hebt Geld von einem Bankkonto ab.
+    usage: /withdraw <kontoname> <betrag>
+  balance:
+    description: Zeigt dein Bargeld und deine Kontostaende.
+    usage: /balance
+  shop:
+    description: Oeffnet den EuroBank-Itemhandel.
+    usage: /shop
+  eurobank:
+    description: EuroBank-Administrationsbefehle.
+    usage: /eurobank give <spieler> <betrag>
+    permission: eurobank.admin
+permissions:
+  eurobank.admin:
+    description: Darf Spielern Euro geben.
+    default: op
