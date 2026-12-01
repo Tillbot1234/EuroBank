@@ -31,6 +31,7 @@ import java.util.UUID;
 public final class EuroBank extends JavaPlugin implements Listener {
     private BigDecimal accountCost = new BigDecimal("250000.00");
     private final Map<Material, BigDecimal> prices = new LinkedHashMap<>();
+    private final Map<UUID, Integer> shopPages = new LinkedHashMap<>();
 
     private final Map<UUID, BigDecimal> wallets = new LinkedHashMap<>();
     private final Map<UUID, LinkedHashMap<String, BigDecimal>> accounts = new LinkedHashMap<>();
@@ -62,9 +63,58 @@ public final class EuroBank extends JavaPlugin implements Listener {
     private void loadPrices() {
         accountCost = money(getConfig().getString("account-cost", "250000.00"));
         prices.clear();
-        prices.put(Material.BEACON, money(getConfig().getString("shop.beacon", "500000.01")));
-        prices.put(Material.DIAMOND, money(getConfig().getString("shop.diamond", "10.01")));
-        prices.put(Material.EMERALD, money(getConfig().getString("shop.emerald", "100.00")));
+        for (Material material : Material.values()) {
+            if (!material.isItem() || material.isAir()) continue;
+            String key = "shop.items." + material.name();
+            BigDecimal defaultPrice = defaultPrice(material);
+            prices.put(material, money(getConfig().getString(key, defaultPrice.toPlainString())));
+            if (!getConfig().contains(key)) getConfig().set(key, defaultPrice.toPlainString());
+        }
+        // Bestehende EuroBank-Preise bleiben auch nach dem Update unverändert.
+        prices.put(Material.BEACON, money(getConfig().getString("shop.items.BEACON",
+                getConfig().getString("shop.beacon", "500000.01"))));
+        prices.put(Material.DIAMOND, money(getConfig().getString("shop.items.DIAMOND",
+                getConfig().getString("shop.diamond", "10.01"))));
+        prices.put(Material.EMERALD, money(getConfig().getString("shop.items.EMERALD",
+                getConfig().getString("shop.emerald", "100.00"))));
+        saveConfig();
+    }
+
+    private BigDecimal defaultPrice(Material material) {
+        String name = material.name();
+        BigDecimal price = new BigDecimal("5.00");
+        if (name.contains("NETHERITE") || name.contains("ELYTRA") || name.contains("DRAGON_EGG")
+                || name.contains("BEACON") || name.contains("TOTEM") || name.contains("TRIDENT")
+                || name.contains("HEAVY_CORE") || name.contains("NETHER_STAR")) {
+            price = new BigDecimal("100000.00");
+        } else if (name.contains("DIAMOND") || name.contains("ANCIENT_DEBRIS")
+                || name.contains("SHULKER") || name.contains("GOLDEN_APPLE")
+                || name.contains("ENCHANTED_GOLDEN_APPLE") || name.contains("CONDUIT")) {
+            price = new BigDecimal("2500.00");
+        } else if (name.contains("EMERALD") || name.contains("EXPERIENCE_BOTTLE")
+                || name.contains("ENDER_PEARL") || name.contains("BLAZE_ROD")
+                || name.contains("GHAST_TEAR") || name.contains("PHANTOM_MEMBRANE")) {
+            price = new BigDecimal("250.00");
+        } else if (name.contains("GOLD") || name.contains("AMETHYST") || name.contains("PRISMARINE")
+                || name.contains("QUARTZ") || name.contains("SLIME") || name.contains("HONEY")
+                || name.contains("MAGMA") || name.contains("OBSIDIAN")) {
+            price = new BigDecimal("50.00");
+        } else if (name.contains("IRON") || name.contains("COPPER") || name.contains("LAPIS")
+                || name.contains("REDSTONE") || name.contains("COAL") || name.contains("STRING")
+                || name.contains("LEATHER") || name.contains("INK_SAC")) {
+            price = new BigDecimal("15.00");
+        } else if (name.contains("WOOD") || name.contains("LOG") || name.contains("PLANKS")
+                || name.contains("STONE") || name.contains("DIRT") || name.contains("SAND")
+                || name.contains("GRAVEL") || name.contains("COBBLESTONE")) {
+            price = new BigDecimal("2.00");
+        }
+        if (name.contains("SWORD") || name.contains("PICKAXE") || name.contains("AXE")
+                || name.contains("SHOVEL") || name.contains("HOE") || name.contains("HELMET")
+                || name.contains("CHESTPLATE") || name.contains("LEGGINGS") || name.contains("BOOTS")
+                || name.contains("BOW") || name.contains("CROSSBOW") || name.contains("SHIELD")) {
+            price = price.multiply(new BigDecimal("3.00"));
+        }
+        return price.setScale(2, RoundingMode.HALF_UP);
     }
 
     private void loadData() {
@@ -170,11 +220,23 @@ public final class EuroBank extends JavaPlugin implements Listener {
     }
 
     private void openShop(Player player) {
-        Inventory inv = Bukkit.createInventory(null, 27, ChatColor.DARK_AQUA + "EuroBank | Item-Handel");
-        inv.setItem(4, item(Material.GOLD_INGOT, "Dein Bargeld", List.of(euro(cash(player.getUniqueId())))));
-        inv.setItem(11, tradeItem(Material.BEACON));
-        inv.setItem(13, tradeItem(Material.DIAMOND));
-        inv.setItem(15, tradeItem(Material.EMERALD));
+        openShop(player, 0);
+    }
+
+    private void openShop(Player player, int requestedPage) {
+        List<Material> available = new ArrayList<>(prices.keySet());
+        int pageCount = Math.max(1, (available.size() + 44) / 45);
+        int page = Math.max(0, Math.min(requestedPage, pageCount - 1));
+        shopPages.put(player.getUniqueId(), page);
+        Inventory inv = Bukkit.createInventory(null, 54, ChatColor.DARK_AQUA + "EuroBank | Item-Handel");
+        inv.setItem(49, item(Material.GOLD_INGOT, "Dein Bargeld",
+                List.of(euro(cash(player.getUniqueId())), "Seite " + (page + 1) + "/" + pageCount)));
+        int start = page * 45;
+        for (int slot = 0; slot < 45 && start + slot < available.size(); slot++) {
+            inv.setItem(slot, tradeItem(available.get(start + slot)));
+        }
+        if (page > 0) inv.setItem(45, item(Material.ARROW, "Vorherige Seite", List.of("Zurueck blaettern")));
+        if (page + 1 < pageCount) inv.setItem(53, item(Material.ARROW, "Naechste Seite", List.of("Weiter blaettern")));
         player.openInventory(inv);
     }
 
@@ -321,13 +383,16 @@ public final class EuroBank extends JavaPlugin implements Listener {
             }
         } else if (title.equals(ChatColor.DARK_AQUA + "EuroBank | Item-Handel")) {
             event.setCancelled(true);
-            Material material = switch (event.getRawSlot()) {
-                case 11 -> Material.BEACON;
-                case 13 -> Material.DIAMOND;
-                case 15 -> Material.EMERALD;
-                default -> null;
-            };
-            if (material != null) trade(player, material, !event.isRightClick());
+            int slot = event.getRawSlot();
+            if (slot < 0 || slot >= 54) return;
+            int page = shopPages.getOrDefault(player.getUniqueId(), 0);
+            if (slot == 45) { openShop(player, page - 1); return; }
+            if (slot == 53) { openShop(player, page + 1); return; }
+            if (slot >= 45) return;
+            List<Material> available = new ArrayList<>(prices.keySet());
+            int index = page * 45 + slot;
+            if (index >= available.size()) return;
+            trade(player, available.get(index), !event.isRightClick());
         }
     }
 }
