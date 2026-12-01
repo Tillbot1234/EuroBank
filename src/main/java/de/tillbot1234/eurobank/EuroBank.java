@@ -187,7 +187,7 @@ public final class EuroBank extends JavaPlugin implements Listener {
 
     private void trade(Player player, Material material, boolean buy) {
         UUID uuid = player.getUniqueId();
-        BigDecimal price = PRICES.get(material);
+        BigDecimal price = prices.get(material);
         if (buy) {
             if (cash(uuid).compareTo(price) < 0) {
                 player.sendMessage(ChatColor.RED + "Dafuer hast du nicht genug Bargeld.");
@@ -259,14 +259,14 @@ public final class EuroBank extends JavaPlugin implements Listener {
                         player.sendMessage(ChatColor.RED + "Du hast bereits ein Konto mit diesem Namen.");
                         return true;
                     }
-                    if (cash(uuid).compareTo(ACCOUNT_COST) < 0) {
-                        player.sendMessage(ChatColor.RED + "Ein Konto kostet " + euro(ACCOUNT_COST) + ".");
+                    if (cash(uuid).compareTo(accountCost) < 0) {
+                        player.sendMessage(ChatColor.RED + "Ein Konto kostet " + euro(accountCost) + ".");
                         return true;
                     }
-                    setCash(uuid, cash(uuid).subtract(ACCOUNT_COST));
+                    setCash(uuid, cash(uuid).subtract(accountCost));
                     owned.put(name, BigDecimal.ZERO.setScale(2));
                     saveData();
-                    player.sendMessage(ChatColor.GREEN + "Bankkonto '" + name + "' fuer " + euro(ACCOUNT_COST) + " gekauft.");
+                    player.sendMessage(ChatColor.GREEN + "Bankkonto '" + name + "' fuer " + euro(accountCost) + " gekauft.");
                     openBank(player);
                     return true;
                 }
