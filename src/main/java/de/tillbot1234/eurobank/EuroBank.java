@@ -29,13 +29,8 @@ import java.util.Map;
 import java.util.UUID;
 
 public final class EuroBank extends JavaPlugin implements Listener {
-    private static final BigDecimal ACCOUNT_COST = new BigDecimal("250000.00");
-    private static final Map<Material, BigDecimal> PRICES = new LinkedHashMap<>();
-    static {
-        PRICES.put(Material.BEACON, new BigDecimal("500000.01"));
-        PRICES.put(Material.DIAMOND, new BigDecimal("10.01"));
-        PRICES.put(Material.EMERALD, new BigDecimal("100.00"));
-    }
+    private BigDecimal accountCost = new BigDecimal("250000.00");
+    private final Map<Material, BigDecimal> prices = new LinkedHashMap<>();
 
     private final Map<UUID, BigDecimal> wallets = new LinkedHashMap<>();
     private final Map<UUID, LinkedHashMap<String, BigDecimal>> accounts = new LinkedHashMap<>();
@@ -51,6 +46,8 @@ public final class EuroBank extends JavaPlugin implements Listener {
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
+        saveDefaultConfig();
+        loadPrices();
         dataFile = new File(getDataFolder(), "data.yml");
         loadData();
         getServer().getPluginManager().registerEvents(this, this);
@@ -60,6 +57,14 @@ public final class EuroBank extends JavaPlugin implements Listener {
     @Override
     public void onDisable() {
         saveData();
+    }
+
+    private void loadPrices() {
+        accountCost = money(getConfig().getString("account-cost", "250000.00"));
+        prices.clear();
+        prices.put(Material.BEACON, money(getConfig().getString("shop.beacon", "500000.01")));
+        prices.put(Material.DIAMOND, money(getConfig().getString("shop.diamond", "10.01")));
+        prices.put(Material.EMERALD, money(getConfig().getString("shop.emerald", "100.00")));
     }
 
     private void loadData() {
@@ -160,7 +165,7 @@ public final class EuroBank extends JavaPlugin implements Listener {
                             "Abheben: /withdraw " + entry.getKey() + " <Betrag>")));
         }
         inv.setItem(22, item(Material.EMERALD, "Neues Konto kaufen",
-                List.of("Preis: " + euro(ACCOUNT_COST), "Befehl: /bank create <Name>")));
+                List.of("Preis: " + euro(accountCost), "Befehl: /bank create <Name>")));
         player.openInventory(inv);
     }
 
@@ -174,7 +179,7 @@ public final class EuroBank extends JavaPlugin implements Listener {
     }
 
     private ItemStack tradeItem(Material material) {
-        BigDecimal price = PRICES.get(material);
+        BigDecimal price = prices.get(material);
         return item(material, material == Material.BEACON ? "Leuchtfeuer" : material.name(),
                 List.of("Kaufen: " + euro(price) + " pro Item", "Verkaufen: " + euro(price) + " pro Item",
                         "Linksklick = 1 kaufen", "Rechtsklick = 1 verkaufen"));
