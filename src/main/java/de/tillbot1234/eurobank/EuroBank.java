@@ -67,16 +67,13 @@ public final class EuroBank extends JavaPlugin implements Listener {
             if (!material.isItem() || material.isAir()) continue;
             String key = "shop.items." + material.name();
             BigDecimal defaultPrice = defaultPrice(material);
-            prices.put(material, money(getConfig().getString(key, defaultPrice.toPlainString())));
-            if (!getConfig().contains(key)) getConfig().set(key, defaultPrice.toPlainString());
+            if (material == Material.BEACON) defaultPrice = money(getConfig().getString("shop.beacon", "500000.01"));
+            if (material == Material.DIAMOND) defaultPrice = money(getConfig().getString("shop.diamond", "10.01"));
+            if (material == Material.EMERALD) defaultPrice = money(getConfig().getString("shop.emerald", "100.00"));
+            String configured = getConfig().getString(key, defaultPrice.toPlainString());
+            prices.put(material, money(configured));
+            if (!getConfig().contains(key)) getConfig().set(key, configured);
         }
-        // Bestehende EuroBank-Preise bleiben auch nach dem Update unverändert.
-        prices.put(Material.BEACON, money(getConfig().getString("shop.items.BEACON",
-                getConfig().getString("shop.beacon", "500000.01"))));
-        prices.put(Material.DIAMOND, money(getConfig().getString("shop.items.DIAMOND",
-                getConfig().getString("shop.diamond", "10.01"))));
-        prices.put(Material.EMERALD, money(getConfig().getString("shop.items.EMERALD",
-                getConfig().getString("shop.emerald", "100.00"))));
         saveConfig();
     }
 
