@@ -1,0 +1,8 @@
+# EuroBank Preise (Beträge mit Punkt als Dezimaltrennzeichen)
+# Änderungen werden nach einem Server-Neustart übernommen.
+account-cost: "250000.00"
+
+shop:
+  beacon: "500000.01"
+  diamond: "10.01"
+  emerald: "100.00"
